@@ -12,7 +12,7 @@ const router = express.Router();
  *
  * Giúp Fanpage chạy thực tế cho 100% khách lạ ngay lập tức mà không cần chờ Meta xét duyệt App.
  */
-router.post('/', async (req, res) => {
+async function handlePartnerRequest(req, res) {
   try {
     const body = req.body || {};
     const query = req.query || {};
@@ -128,6 +128,9 @@ router.post('/', async (req, res) => {
     console.error('[Partner Webhook Error]:', err.message);
     return res.status(500).json({ ok: false, error: err.message });
   }
-});
+}
+
+router.post('/', handlePartnerRequest);
+router.get('/', handlePartnerRequest);
 
 module.exports = router;
