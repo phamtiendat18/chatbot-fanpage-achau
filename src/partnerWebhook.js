@@ -5,12 +5,8 @@ const { handleCustomerTurn } = require('./chatController');
 const router = express.Router();
 
 /**
- * Cổng kết nối đa năng cho các nền tảng đối tác đã được Meta duyệt sẵn:
- * - Botcake.io (Pancake) -> Khối "HTTP Request"
- * - Fchat.vn             -> Khối "Json API"
- * - ManyChat             -> Khối "External Request" hoặc "Dynamic Block"
- *
- * Giúp Fanpage chạy thực tế cho 100% khách lạ ngay lập tức mà không cần chờ Meta xét duyệt App.
+ * Cổng kết nối chuẩn cho Botcake.io (Dynamic Block & HTTP Request), ManyChat và Fchat.
+ * Tự động đọc cả dữ liệu Full Subscriber Data của Botcake lẫn Body JSON tùy chỉnh.
  */
 async function handlePartnerRequest(req, res) {
   try {
@@ -18,7 +14,6 @@ async function handlePartnerRequest(req, res) {
     const query = req.query || {};
     const settings = getSettings();
 
-    // Kiểm tra mã bảo mật nếu người dùng có truyền secret
     const providedSecret =
       body.secret || query.secret || req.headers['x-partner-secret'] || '';
     if (
@@ -34,15 +29,24 @@ async function handlePartnerRequest(req, res) {
         body.psid ||
         body.user_id ||
         body.fb_id ||
+        body.id ||
+        body.sender?.id ||
         query.sender_id ||
         query.psid ||
         'guest_' + Date.now()
     ).trim();
 
+    const combinedFirstLast = [body.first_name, body.last_name]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+
     const senderName = String(
       body.sender_name ||
         body.full_name ||
         body.name ||
+        combinedFirstLast ||
+        body.custom_fields?.full_name ||
         body.customer_name ||
         query.sender_name ||
         query.full_name ||
@@ -51,10 +55,12 @@ async function handlePartnerRequest(req, res) {
 
     const text = String(
       body.text ||
-        body.message ||
         body.last_input_text ||
+        body.message ||
         body.user_message ||
         body.comment ||
+        body.comment_message ||
+        body.last_comment ||
         query.text ||
         ''
     ).trim();
@@ -69,8 +75,10 @@ async function handlePartnerRequest(req, res) {
 
     if (!text) {
       return res.json({
-        ok: true,
+        version: 'v2',
+        content: { messages: [] },
         messages: [],
+        ok: true,
         reply_1: '',
         reply_2: '',
         has_reply_2: false
@@ -94,25 +102,18 @@ async function handlePartnerRequest(req, res) {
         ? out.replyMessages
         : [out.replyToCustomer].filter(Boolean);
 
-    // 1. Định dạng Dynamic Block v2 riêng của ManyChat (nếu gắn ?format=manychat)
-    if (format === 'manychat') {
-      return res.json({
-        version: 'v2',
-        content: {
-          messages: bubbles.map((b) => ({ type: 'text', text: b }))
-        }
-      });
-    }
-
-    // 2. Định dạng riêng của Fchat Json API (chỉ nhận mảng { messages: [{ text }] })
     if (format === 'fchat') {
       return res.json({
         messages: bubbles.map((b) => ({ text: b }))
       });
     }
 
-    // 3. Định dạng Universal (dùng cho Botcake.io HTTP Request, ManyChat External Request, Pancake, Make, n8n...)
+    // Trả về đồng thời chuẩn Dynamic Block v2 của Botcake/ManyChat VÀ các biến lẻ cho HTTP Request
     return res.json({
+      version: 'v2',
+      content: {
+        messages: bubbles.map((b) => ({ type: 'text', text: b }))
+      },
       ok: true,
       mode: out.mode,
       model: out.model,
