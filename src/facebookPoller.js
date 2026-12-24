@@ -21,7 +21,7 @@ async function pollFanpageInbox() {
   if (isPollingInbox) return;
   const settings = getSettings();
   const token = settings.fbPageAccessToken;
-  if (!token) return;
+  if (!token || token === 'none' || token === '-') return;
 
   isPollingInbox = true;
   try {
@@ -175,7 +175,7 @@ async function pollFanpageComments() {
   if (isPollingFeed) return;
   const settings = getSettings();
   const token = settings.fbPageAccessToken;
-  if (!token) return;
+  if (!token || token === 'none' || token === '-') return;
 
   isPollingFeed = true;
   try {
