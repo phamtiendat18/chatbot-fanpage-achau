@@ -1,0 +1,15 @@
+{
+  "name": "chatbot-fanpage-achau",
+  "version": "1.0.0",
+  "description": "Chatbot Fanpage Phụ Tùng Máy Á Châu kết nối Gemini AI, Quản lý khách hàng theo tháng & Đồng bộ Google Sheets",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node scripts/verify.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "exceljs": "^4.4.0",
+    "express": "^4.21.2"
+  }
+}

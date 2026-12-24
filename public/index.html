@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản Lý & Test Chatbot Fanpage Phụ Tùng Máy Á Châu</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="logo-badge">ÁC</div>
+      <div>
+        <h1>Chatbot Fanpage Phụ Tùng Máy Á Châu</h1>
+        <p class="subtitle">Tự động tiếp nhận thông tin &bull; Ghi bảng theo dõi chia theo tháng &bull; Đồng bộ Google Sheets</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div id="aiStatusBadge" class="status-pill warn" title="Bấm để cấu hình Gemini API Key">
+        <span class="dot"></span>
+        <span id="aiStatusText">Đang kiểm tra cấu hình...</span>
+      </div>
+      <button id="btnOpenHistory" class="btn btn-outline">Lịch sử hội thoại</button>
+      <button id="btnOpenSettings" class="btn btn-primary">Cài đặt API &amp; Fanpage</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- BÊN TRÁI: BẢNG THEO DÕI KHÁCH HÀNG FANPAGE Á CHÂU (CHIA SHEET THEO THÁNG) -->
+    <section class="sheet-panel">
+      <div class="sheet-toolbar">
+        <div class="toolbar-left">
+          <button id="btnAddRow" class="btn btn-sm btn-outline">+ Thêm dòng thủ công</button>
+          <button id="btnSyncSheets" class="btn btn-sm btn-outline" title="Đẩy toàn bộ dữ liệu lên Google Sheets">Đồng bộ Google Sheets</button>
+          <a id="btnExportAll" href="/api/leads/export.xlsx" class="btn btn-sm btn-success">Xuất Excel tất cả tháng (.xlsx)</a>
+        </div>
+        <div class="toolbar-right">
+          <input type="text" id="searchInput" class="search-input" placeholder="Tìm SĐT, tên KH, công ty, phụ tùng..." />
+        </div>
+      </div>
+
+      <!-- Tiêu đề chuẩn màu xanh Cyan #00FFFF như file Google Sheet mẫu -->
+      <div class="achau-sheet-banner" id="sheetBannerTitle">
+        BẢNG THEO DÕI KHÁCH HÀNG FANPAGE Á CHÂU
+      </div>
+
+      <div class="table-container">
+        <table class="achau-table">
+          <thead>
+            <tr>
+              <th class="col-stt">STT</th>
+              <th class="col-date">NGÀY LH</th>
+              <th class="col-name">TÊN KH</th>
+              <th class="col-company">TÊN CÔNG TY</th>
+              <th class="col-address">ĐỊA CHỈ</th>
+              <th class="col-phone">SĐT</th>
+              <th class="col-field">LĨNH VỰC KH</th>
+              <th class="col-demand">NHU CẦU KH</th>
+              <th class="col-tv">TV viên</th>
+              <th class="col-report">BÁO CÁO TÌNH TRẠNG SAU TƯ VẤN<br/>(GHI RÕ NGÀY GỌI LẦN 1 - 2)</th>
+              <th class="col-status">TÌNH TRẠNG</th>
+              <th class="col-action">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody">
+            <tr>
+              <td colspan="12" class="empty-row">Đang tải dữ liệu...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Thanh Sheet Tabs giống Google Sheets ở dưới đáy bảng -->
+      <div class="sheet-tabs-bar">
+        <button id="btnAddMonthTab" class="tab-add-btn" title="Thêm sheet tháng khác">+ Tháng</button>
+        <div id="monthTabsList" class="month-tabs-list"></div>
+        <div class="sheet-hint">Mẹo: Bấm trực tiếp vào bất kỳ ô nào trên bảng để điền TV viên, Báo cáo tư vấn, Tình trạng (tự động lưu).</div>
+      </div>
+    </section>
+
+    <!-- BÊN PHẢI: KHUNG GIẢ LẬP TEST FANPAGE TRỰC TIẾP -->
+    <aside class="simulator-panel">
+      <div class="sim-header">
+        <div>
+          <h2>Khung Test Thử Fanpage</h2>
+          <p>Đóng vai khách nhắn Inbox hoặc Bình luận bài viết</p>
+        </div>
+        <button id="btnNewCustomer" class="btn btn-sm btn-outline" title="Tạo khách hàng mới để test lại từ đầu">+ Khách mới</button>
+      </div>
+
+      <div class="sim-customer-bar">
+        <label for="simCustomerName">Tên FB khách:</label>
+        <input type="text" id="simCustomerName" value="Anh Hùng" placeholder="VD: Duy Khương" />
+      </div>
+
+      <!-- Chuyển chế độ: Inbox vs Bình luận dưới bài viết -->
+      <div class="sim-mode-tabs">
+        <button class="mode-tab active" data-mode="inbox">Tin nhắn Hộp thư (Inbox)</button>
+        <button class="mode-tab" data-mode="comment">Bình luận dưới bài viết</button>
+      </div>
+
+      <div id="commentPostBox" class="comment-post-box hidden">
+        <label>Bài đăng Fanpage khách đang bình luận:</label>
+        <input type="text" id="simPostContext" value="Chuyên cung cấp xích cao su, dải xích, mâm quay toa, gầm máy xúc Komatsu, Kobelco, Doosan..." />
+      </div>
+
+      <!-- Nút bấm test nhanh các tình huống khó trong yêu cầu -->
+      <div class="quick-scenarios">
+        <span class="quick-label">Thử nhanh:</span>
+        <button class="chip" data-mode="inbox" data-text="Giá xích 1250 giá sao em nhỉ">1. Hỏi giá lần đầu</button>
+        <button class="chip" data-mode="inbox" data-text="Báo giá luôn đi còn gọi điện">2. Khách gắt đòi báo luôn</button>
+        <button class="chip" data-mode="inbox" data-text="091234567">SĐT thiếu số (9 số)</button>
+        <button class="chip" data-mode="inbox" data-text="anh không tiện cho địa chỉ đâu">Từ chối cho thông tin</button>
+        <button class="chip" data-mode="comment" data-text="Xích PC300-8 giá bao nhiêu">Bình luận hỏi giá</button>
+      </div>
+
+      <!-- Trạng thái thông tin Bot đã bóc tách -->
+      <div class="extracted-card" id="extractedStateBox">
+        <div class="extracted-title">Thông tin Bot đã ghi nhận ở phiên này:</div>
+        <div class="extracted-grid">
+          <div><span>1. Phụ tùng/Máy:</span> <strong id="stDemand">Chưa có</strong></div>
+          <div><span>2. Khách/Công ty:</span> <strong id="stCompany">Chưa có</strong></div>
+          <div><span>3. Địa chỉ:</span> <strong id="stAddress">Chưa có</strong></div>
+          <div><span>4. Số điện thoại:</span> <strong id="stPhone">Chưa có</strong></div>
+        </div>
+      </div>
+
+      <div id="chatMessages" class="chat-messages">
+        <div class="chat-welcome">
+          Nhập tin nhắn hoặc chọn một nút <strong>"Thử nhanh"</strong> ở trên để kiểm tra cách Chatbot phản hồi và tự động ghi vào Bảng Theo Dõi bên trái.
+        </div>
+      </div>
+
+      <form id="chatForm" class="chat-input-bar">
+        <input
+          type="text"
+          id="chatInput"
+          placeholder="Nhập tin nhắn của khách hàng..."
+          autocomplete="off"
+        />
+        <button type="submit" id="btnSendChat" class="btn btn-primary">Gửi</button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- MODAL CÀI ĐẶT API, GOOGLE SHEETS & FACEBOOK FANPAGE -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Cài đặt Hệ thống Chatbot Fanpage</h3>
+        <button id="btnCloseSettings" class="close-btn">&times;</button>
+      </div>
+
+      <div class="settings-tabs">
+        <button class="s-tab active" data-tab="tab-gemini">1. Gemini AI</button>
+        <button class="s-tab" data-tab="tab-gsheets">2. Google Sheets</button>
+        <button class="s-tab" data-tab="tab-facebook">3. App Meta</button>
+        <button class="s-tab" data-tab="tab-production">4. Chạy Thực Tế 24/7 (Fchat/Botcake)</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- TAB 1: GEMINI -->
+        <div id="tab-gemini" class="s-pane active">
+          <div class="form-group">
+            <label>Gemini API Key (Lấy tại <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>)</label>
+            <input type="password" id="cfgGeminiKey" placeholder="Dán mã AIzaSy... vào đây" />
+            <small id="cfgGeminiKeyHint" class="field-hint"></small>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Model Gemini sử dụng</label>
+              <select id="cfgGeminiModel">
+                <option value="gemini-3-flash-preview">Gemini 3 Flash (Khuyên dùng - Thông minh, phản hồi 2 giây)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Thế hệ 3.5 siêu mượt)</option>
+                <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite (Tốc độ tức thì 0.6 giây)</option>
+                <option value="gemini-flash-lite-latest">Gemini Flash-Lite Mới Nhất (Chịu tải cao)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Số Hotline bán hàng</label>
+              <input type="text" id="cfgHotline" value="0965 379 791" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Tiêu đề bảng theo dõi</label>
+            <input type="text" id="cfgSheetTitle" value="BẢNG THEO DÕI KHÁCH HÀNG FANPAGE Á CHÂU" />
+          </div>
+        </div>
+
+        <!-- TAB 2: GOOGLE SHEETS -->
+        <div id="tab-gsheets" class="s-pane hidden">
+          <div class="guide-box">
+            <strong>Hướng dẫn tự động ghi vào Google Sheets của bạn (chia mỗi sheet 1 tháng đúng mẫu Á Châu):</strong>
+            <ol>
+              <li>Mở file Google Sheet của bạn &rarr; vào menu <strong>Tiện ích mở rộng (Extensions) &rarr; Apps Script</strong>.</li>
+              <li>Bấm nút <strong>"Sao chép mã Apps Script"</strong> bên dưới, dán đè vào cửa sổ Apps Script và bấm Lưu.</li>
+              <li>Bấm <strong>Triển khai (Deploy) &rarr; Tùy chọn triển khai mới &rarr; Ứng dụng web (Web app)</strong>. Chọn quyền truy cập là <strong>Bất kỳ ai (Anyone)</strong> rồi bấm Triển khai.</li>
+              <li>Copy đường dẫn <strong>Web App URL</strong> dán vào ô bên dưới và bấm Lưu cài đặt.</li>
+            </ol>
+          </div>
+          <div class="form-group">
+            <label>Google Sheets Web App URL</label>
+            <input type="url" id="cfgGoogleSheetsUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="form-group">
+            <div class="code-header">
+              <label>Mã Google Apps Script (Tự động tạo tab Tháng MM/YYYY nền xanh Cyan như mẫu)</label>
+              <button type="button" id="btnCopyAppsScript" class="btn btn-sm btn-outline">Sao chép mã Apps Script</button>
+            </div>
+            <textarea id="appsScriptViewer" rows="8" readonly></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 3: FACEBOOK FANPAGE -->
+        <div id="tab-facebook" class="s-pane hidden">
+          <div class="guide-box">
+            <strong>Hướng dẫn gắn Chatbot lên Facebook Fanpage thật:</strong>
+            <ol>
+              <li>Dùng <code>ngrok http 3456</code> hoặc đưa code lên VPS/Render/Railway để có đường dẫn HTTPS công khai: <code>https://ten-mien-cua-ban/webhook</code>.</li>
+              <li>Trên <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers</a>, tạo App loại Business &rarr; thêm sản phẩm <strong>Messenger</strong> và <strong>Webhooks</strong>.</li>
+              <li>Điền Callback URL là <code>https://ten-mien-cua-ban/webhook</code> và Verify Token khớp với ô bên dưới.</li>
+              <li>Đăng ký (Subscribe) các quyền cho Page: <code>messages</code>, <code>messaging_postbacks</code> (cho Inbox) và <code>feed</code> (cho Bình luận bài viết).</li>
+              <li>Tạo <strong>Page Access Token</strong> của Fanpage (cấp quyền <code>pages_messaging</code>, <code>pages_manage_engagement</code>, <code>pages_read_user_content</code>) rồi dán vào ô dưới đây.</li>
+            </ol>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Facebook App ID (ID ứng dụng)</label>
+              <input type="text" id="cfgFbAppId" placeholder="VD: 1860501078605351" />
+            </div>
+            <div class="form-group">
+              <label>Facebook App Secret (Khóa bí mật để tạo Token Vĩnh viễn)</label>
+              <input type="password" id="cfgFbAppSecret" placeholder="Dán Khóa bí mật ứng dụng vào đây" />
+              <small id="cfgFbSecretHint" class="field-hint"></small>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Facebook Page Access Token (Dán mã từ Graph API Explorer — hệ thống tự nâng cấp lên Vĩnh viễn)</label>
+            <input type="password" id="cfgFbPageToken" placeholder="EAAG..." />
+            <small id="cfgFbTokenHint" class="field-hint"></small>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Facebook Page ID</label>
+              <input type="text" id="cfgFbPageId" placeholder="VD: 1520122894516249" />
+            </div>
+            <div class="form-group">
+              <label>Webhook Verify Token</label>
+              <input type="text" id="cfgFbVerifyToken" placeholder="achau_verify_token_2026" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: VẬN HÀNH THỰC TẾ 24/7 QUA FCHAT / BOTCAKE -->
+        <div id="tab-production" class="s-pane hidden">
+          <div class="guide-box">
+            <strong>Cổng API nối thẳng vào Fchat.vn / Botcake.io (Pancake) / ManyChat (Chạy cho 100% khách lạ ngay hôm nay):</strong>
+            <ol>
+              <li>Sau khi đưa bộ code này lên <strong>Render.com</strong> hoặc <strong>Railway.app</strong>, bạn sẽ có địa chỉ cố định dạng: <code>https://ten-app.onrender.com</code>.</li>
+              <li><strong>Nếu dùng Fchat.vn (Miễn phí):</strong> Vào <em>Tin nhắn mặc định</em> &rarr; thêm khối <strong>Json API</strong> (Phương thức <code>POST</code>) trỏ vào:<br/>
+                <code>https://ten-app.onrender.com/api/partner-webhook?format=fchat</code><br/>
+                Truyền JSON: <code>{"sender_id":"{{psid}}","sender_name":"{{full_name}}","text":"{{user_message}}"}</code>
+              </li>
+              <li><strong>Nếu dùng Botcake.io (Pancake) / ManyChat:</strong> Vào <em>Trả lời mặc định</em> &rarr; thêm khối <strong>HTTP Request (POST)</strong> trỏ vào:<br/>
+                <code>https://ten-app.onrender.com/api/partner-webhook</code><br/>
+                Ánh xạ kết quả trả về: <code>$.reply_1</code> và <code>$.reply_2</code> để gửi thành 2 nhịp chat tự nhiên!
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <span id="settingsSaveMsg" class="save-msg"></span>
+        <button id="btnSaveSettings" class="btn btn-primary">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM LỊCH SỬ HỘI THOẠI -->
+  <div id="historyModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-header">
+        <h3>Lịch sử tin nhắn &amp; bình luận của khách hàng</h3>
+        <button id="btnCloseHistory" class="close-btn">&times;</button>
+      </div>
+      <div class="history-layout">
+        <div id="historyList" class="history-list"></div>
+        <div id="historyDetail" class="history-detail">
+          <p class="muted">Chọn một cuộc trò chuyện ở cột bên trái để xem chi tiết.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

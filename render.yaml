@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: chatbot-fanpage-achau
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3-flash-preview
+      - key: GOOGLE_SHEETS_WEBHOOK_URL
+        sync: false
+      - key: HOTLINE
+        value: "0965 379 791"
+      - key: SHEET_TITLE
+        value: "BẢNG THEO DÕI KHÁCH HÀNG FANPAGE Á CHÂU"
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: FB_VERIFY_TOKEN
+        value: achau_verify_token_2026
+      - key: FB_PAGE_ACCESS_TOKEN
+        sync: false
+      - key: FB_PAGE_ID
+        sync: false
