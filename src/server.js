@@ -59,6 +59,7 @@ app.use(
     }
   })
 );
+app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 app.use(adminAuthMiddleware);
 app.use(express.static(path.join(__dirname, '..', 'public')));
